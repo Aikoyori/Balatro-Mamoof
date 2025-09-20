@@ -1,0 +1,14 @@
+{
+	"id": "mamoof",
+	"name": "Mamoof",
+	"display_name": "Mamoof",
+	"author": ["Aikoyori"],
+	"description": "Massive Motion Offloader - Should in theory remove smooth motion so everything will just suddenly appear",
+	"prefix": "",
+	"main_file": "smods.lua",
+	"priority": 0,
+	"badge_colour": "FF00FF",
+	"badge_text_colour": "000000",
+	"version": "1.0.0",
+	"dependencies": []
+}

@@ -1,0 +1,165 @@
+[manifest]
+version = '1.0.0'
+dump_lua = true
+priority = 0
+
+[[patches]]
+[patches.pattern]
+target = 'engine/moveable.lua'
+match_indent = true
+position = 'before'
+pattern = '''    if self.role.r_bond == 'Weak' then '''
+payload = '''
+if G.SETTINGS.mamoof_disable_weak_bond then
+--- code 
+    if self.role.r_bond then
+        if major_tab.major.VT.r < 0.0001 and major_tab.major.VT.r > -0.0001 then 
+            MWM.rotated_offset.x = self.role.offset.x + major_tab.offset.x
+            MWM.rotated_offset.y = self.role.offset.y + major_tab.offset.y
+        else
+            MWM.angles.cos, MWM.angles.sin = math.cos(major_tab.major.VT.r),math.sin(major_tab.major.VT.r)
+            MWM.WH.w, MWM.WH.h = -self.T.w/2 + major_tab.major.T.w/2,-self.T.h/2 + major_tab.major.T.h/2
+            MWM.offs.x, MWM.offs.y = self.role.offset.x + major_tab.offset.x - MWM.WH.w,self.role.offset.y + major_tab.offset.y - MWM.WH.h
+
+            MWM.rotated_offset.x = MWM.offs.x*MWM.angles.cos - MWM.offs.y*MWM.angles.sin + MWM.WH.w
+            MWM.rotated_offset.y = MWM.offs.x*MWM.angles.sin + MWM.offs.y*MWM.angles.cos + MWM.WH.h
+        end
+    end
+
+    self.T.x = major_tab.major.T.x + MWM.rotated_offset.x
+    self.T.y = major_tab.major.T.y + MWM.rotated_offset.y
+
+    if self.role.xy_bond then
+        self.VT.x = major_tab.major.VT.x + MWM.rotated_offset.x
+        self.VT.y = major_tab.major.VT.y + MWM.rotated_offset.y
+    end
+
+    if self.role.r_bond then
+        self.VT.r = self.T.r + major_tab.major.VT.r + (self.juice and self.juice.r or 0)
+    end
+
+    if self.role.scale_bond then
+        self.VT.scale = self.T.scale*(major_tab.major.VT.scale/major_tab.major.T.scale) + (self.juice and self.juice.scale or 0)
+    end
+
+    if self.role.wh_bond then
+        self.VT.x = self.VT.x + (0.5*(1 - major_tab.major.VT.w/(major_tab.major.T.w))*self.T.w)
+        self.VT.w = (self.T.w)*(major_tab.major.VT.w/major_tab.major.T.w)
+        self.VT.h = (self.T.h)*(major_tab.major.VT.h/major_tab.major.T.h)
+    end
+else
+'''
+
+[[patches]]
+[patches.pattern]
+target = 'engine/moveable.lua'
+match_indent = true
+position = 'before'
+pattern = '''
+
+    self:calculate_parrallax()
+end'''
+payload = '''
+end
+'''
+
+
+
+[[patches]]
+[patches.pattern]
+target = 'engine/moveable.lua'
+match_indent = true
+position = 'after'
+pattern = '''function Moveable:move_xy(dt)'''
+payload = '''
+    if G.SETTINGS.mamoof_disable_xy then
+        self.VT.x = self.T.x
+        self.VT.y = self.T.y
+        return 
+    end
+'''
+
+
+[[patches]]
+[patches.pattern]
+target = 'engine/moveable.lua'
+match_indent = true
+position = 'after'
+pattern = '''function Moveable:move_wh(dt)'''
+payload = '''
+    if G.SETTINGS.mamoof_disable_wh then    
+        if (self.T.w ~= self.VT.w and not self.pinch.x) or 
+            (self.T.h ~= self.VT.h and not self.pinch.y) or 
+            (self.VT.w > 0 and self.pinch.x) or 
+            (self.VT.h > 0 and self.pinch.y) then
+            self.VT.w = self.T.w*(self.pinch.x and -1 or 1)
+            self.VT.h = self.T.h*(self.pinch.y and -1 or 1)
+            self.VT.w = math.max(math.min(self.VT.w, self.T.w), 0)
+            self.VT.h = math.max(math.min(self.VT.h, self.T.h), 0)
+        end
+        return 
+    end
+'''
+
+[[patches]]
+[patches.pattern]
+target = 'engine/moveable.lua'
+match_indent = true
+position = 'after'
+pattern = '''function Moveable:move_r(dt, vel)'''
+payload = '''
+    if G.SETTINGS.mamoof_disable_r then
+        self.VT.r = self.T.r
+        return 
+    end
+'''
+
+[[patches]]
+[patches.pattern]
+target = 'engine/moveable.lua'
+match_indent = true
+position = 'after'
+pattern = '''function Moveable:move_scale(dt)'''
+payload = '''
+    if G.SETTINGS.mamoof_disable_scale then
+        self.VT.scale = self.T.scale
+        return 
+    end
+'''
+
+[[patches]]
+[patches.pattern]
+target = 'functions/UI_definitions.lua'
+match_indent = true
+position = 'before'
+pattern = '''  local t = create_UIBox_generic_options({back_func = 'options',contents = {create_tabs('''
+payload = '''
+tabs[#tabs+1] = {
+label = "Mamoof",
+tab_definition_function = G.UIDEF.settings_tab,
+tab_definition_function_args = 'Mamoof'
+}
+'''
+
+[[patches]]
+[patches.pattern]
+target = 'functions/UI_definitions.lua'
+match_indent = true
+position = 'before'
+pattern = '''  return {n=G.UIT.ROOT, config={align = "cm", padding = 0.05, colour = G.C.CLEAR, minh = 5, minw = 5}, nodes={}}'''
+payload = '''
+
+if tab == 'Mamoof' then
+    return 
+    {n=G.UIT.ROOT, config={align = "cm", padding = 0.05, colour = G.C.CLEAR}, nodes={
+        { n = G.UIT.R, config = { align = "cm" }, nodes = {
+            { n = G.UIT.T, config = { text = "Mamoof Config", colour = G.C.WHITE, scale = 0.7 } }
+        } },
+        create_toggle({label = "Disable Weak Bonds", ref_table = G.SETTINGS, ref_value = 'mamoof_disable_weak_bond'}),
+        create_toggle({label = "Disable Movement", ref_table = G.SETTINGS, ref_value = 'mamoof_disable_xy'}),
+        create_toggle({label = "Disable Rotation", ref_table = G.SETTINGS, ref_value = 'mamoof_disable_r'}),
+        create_toggle({label = "Disable Width/Height", ref_table = G.SETTINGS, ref_value = 'mamoof_disable_wh'}),
+        create_toggle({label = "Disable Scaling", ref_table = G.SETTINGS, ref_value = 'mamoof_disable_scale'}),
+    }}
+end
+'''
